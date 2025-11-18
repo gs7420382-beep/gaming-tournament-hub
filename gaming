@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gaming Tournaments | Local Hub</title>
+  <meta name="description" content="Gaming tournaments listing, registration and results - single file demo" />
+  <style>
+    :root{--accent:#6C5CE7;--bg:#071026;--card:#0b1220;--muted:#9aa4b2}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,system-ui,Roboto,'Helvetica Neue',Arial;background:radial-gradient(circle at 10% 10%, rgba(108,92,231,0.06), transparent 8%), linear-gradient(180deg,#071026 0%, #091227 60%, #031021 100%);color:#e6eef6;min-height:100vh;overflow-x:hidden}
+    .bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+    .particle{position:absolute;border-radius:50%;opacity:0.06;background:linear-gradient(135deg,#6C5CE7,#00b894);animation:float 10s linear infinite}
+    @keyframes float{0%{transform:translateY(0) translateX(0) scale(1)}50%{transform:translateY(-40px) translateX(20px) scale(1.1)}100%{transform:translateY(0) translateX(0) scale(1)}}
+
+    header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#00b894);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:18px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+    button{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;color:#fff;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    main{position:relative;z-index:2;padding:20px;display:grid;grid-template-columns:360px 1fr;gap:20px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .search input{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .filters{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);cursor:pointer}
+    .tournaments-list{display:grid;gap:12px}
+    .t-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(0,0,0,0.15),rgba(255,255,255,0.01))}
+    .t-left{display:flex;gap:12px;align-items:center}
+    .game-badge{width:54px;height:54;border-radius:10px;background:#071029;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .meta{opacity:0.9}
+    .countdown{font-weight:700;color:var(--accent)}
+    .section-title{font-size:14px;margin:0 0 8px 0}
+    .create-form input,.create-form textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin-bottom:8px}
+    footer{position:relative;z-index:2;padding:12px 20px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:900px){main{grid-template-columns:1fr} .controls .hide-sm{display:none}}
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal.open{display:flex}
+    .modal .inner{width:100%;max-width:720px}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+    .small{font-size:13px;color:var(--muted)}
+    .pill{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px}
+
+    /* Live lineup styles */
+    .live-card{display:flex;gap:12px;flex-direction:column}
+    .lineup-rows{display:flex;gap:12px;align-items:center}
+    .lineup-column{flex:1;min-height:64px;padding:10px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);overflow:hidden}
+    .lineup-title{font-weight:700;margin-bottom:8px}
+    .marquee{white-space:nowrap;overflow:hidden}
+    .track{display:inline-block;padding-left:100%;}
+    .track span{display:inline-block;padding:0 28px;font-weight:700}
+    @keyframes scroll-left { 0%{transform:translateX(0)} 100%{transform:translateX(-100%)} }
+    @keyframes scroll-right { 0%{transform:translateX(0)} 100%{transform:translateX(100%)} }
+    .scroll-left .track{animation:scroll-left 14s linear infinite}
+    .scroll-right .track{animation:scroll-right 18s linear infinite}
+    @keyframes blink { 50%{opacity:0} }
+    .blink{animation:blink 1s step-start infinite}
+    .eliminated .track span{opacity:0.95;color:#ff6b6b;text-decoration:line-through}
+
+    /* ISM Picks */
+    .ism-picks{display:flex;gap:12px;flex-direction:column}
+    .pick-grid{display:flex;gap:12px;flex-wrap:wrap}
+    .pick{width:140px;padding:10px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border:1px solid rgba(255,255,255,0.03);text-align:center}
+    .pick img{max-width:100%;height:72px;object-fit:contain;border-radius:6px}
+    .pick a{color:var(--accent);text-decoration:none}
+
+    .lineup-controls{display:flex;gap:8px;margin-top:10px}
+    .muted-plain{color:var(--muted);font-size:13px}
+
+    .user-badge{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px}
+  </style>
+</head>
+<body>
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="particle" style="width:260px;height:260px;left:5%;top:10%;animation-duration:18s"></div>
+    <div class="particle" style="width:160px;height:160px;left:80%;top:20%;animation-duration:12s"></div>
+    <div class="particle" style="width:120px;height:120px;left:40%;top:70%;animation-duration:20s"></div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">GT</div>
+      <div>
+        <h1>Gaming Tournaments Hub</h1>
+        <div class="small">Register • Compete • Win</div>
+      </div>
+    </div>
+    <div class="controls" id="top-controls">
+      <!-- buttons will be rendered by JS depending on auth state -->
+    </div>
+  </header>
+
+  <main>
+    <aside class="card">
+      <div class="search">
+        <input id="search" placeholder="Search tournaments, games, cities..." />
+      </div>
+      <div class="filters">
+        <div class="chip" data-filter="all">All</div>
+        <div class="chip" data-filter="upcoming">Upcoming</div>
+        <div class="chip" data-filter="live">Live</div>
+        <div class="chip" data-filter="completed">Completed</div>
+        <div class="chip" data-filter="fps">FPS</div>
+        <div class="chip" data-filter="moba">MOBA</div>
+      </div>
+
+      <div style="margin-top:14px">
+        <h3 class="section-title">Quick Stats</h3>
+        <div class="small">Total tournaments: <strong id="stat-total">0</strong></div>
+        <div class="small">Upcoming: <strong id="stat-upcoming">0</strong></div>
+        <div class="small">Live: <strong id="stat-live">0</strong></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <h3 class="section-title">Create (Demo)</h3>
+        <form id="quick-create" class="create-form">
+          <input id="qc-title" placeholder="Tournament title" required />
+          <input id="qc-game" placeholder="Game (e.g., PUBG Mobile)" required />
+          <input id="qc-date" type="datetime-local" />
+          <input id="qc-city" placeholder="City" />
+          <button type="submit">Add Quick</button>
+        </form>
+      </div>
+    </aside>
+
+    <section>
+      <div class="card">
+        <h3 class="section-title">Tournaments</h3>
+        <div id="t-list" class="tournaments-list"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="live-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 class="section-title">Live Lineup</h3>
+            <div class="muted-plain">Auto-updates demo</div>
+          </div>
+
+          <div class="lineup-rows">
+            <div class="lineup-column">
+              <div class="lineup-title">Live Players</div>
+              <div id="live-marquee" class="marquee scroll-left"></div>
+            </div>
+            <div class="lineup-column eliminated">
+              <div class="lineup-title">Eliminated</div>
+              <div id="elim-marquee" class="marquee scroll-right"></div>
+            </div>
+          </div>
+
+          <div class="lineup-controls">
+            <button id="btn-next-elim">Next Eliminate</button>
+            <button id="btn-reset-lineup" class="ghost">Reset Lineup</button>
+            <div style="flex:1;text-align:right" class="small muted-plain">Tip: register players then move them to live via admin (demo)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 class="section-title">ISM Picks & PUBG Highlights</h3>
+          <div class="muted-plain">Curated picks • External links</div>
+        </div>
+        <div class="ism-picks" id="ism-picks">
+          <div class="pick-grid" id="pick-grid"></div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <a id="pubg-link" target="_blank" rel="noopener" class="ghost" href="https://esports.pubgmobile.com/">Open PUBG Mobile Esports</a>
+            <button id="btn-refresh-picks" class="ghost">Refresh Picks</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3 class="section-title">Leaderboard (Demo)</h3>
+        <table class="table" id="leaderboard">
+          <thead><tr><th>Rank</th><th>Player / Team</th><th>Points</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built for demo • You can host this single HTML file on GitHub Pages or Firebase Hosting
+  </footer>
+
+  <div class="modal" id="modal">
+    <div class="inner card">
+      <div id="modal-body"></div>
+      <div style="text-align:right;margin-top:12px">
+        <button id="modal-close" class="ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// --- Demo data store (localStorage-backed) ---
+const STORAGE_KEY = 'gt_demo_v1';
+let state = { tournaments: [], registrations: [], leaderboard: [], liveLineup: [], eliminated: [], ismPicks: [], users: [], session: null };
+
+function ensureStateShape() {
+  if (!state || typeof state !== 'object') state = {};
+  state.tournaments = Array.isArray(state.tournaments) ? state.tournaments : [];
+  state.registrations = Array.isArray(state.registrations) ? state.registrations : [];
+  state.leaderboard = Array.isArray(state.leaderboard) ? state.leaderboard : [];
+  state.liveLineup = Array.isArray(state.liveLineup) ? state.liveLineup : [];
+  state.eliminated = Array.isArray(state.eliminated) ? state.eliminated : [];
+  state.ismPicks = Array.isArray(state.ismPicks) ? state.ismPicks : [];
+  state.users = Array.isArray(state.users) ? state.users : [];
+  state.session = state.session && typeof state.session === 'object' ? state.session : null;
+}
+
+function load() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw) {
+    try { state = JSON.parse(raw); } catch (e) { console.warn('Failed to parse saved state, resetting.', e); state = {}; }
+  }
+  ensureStateShape();
+
+  // seed defaults if missing
+  if(state.tournaments.length===0){
+    const now = Date.now();
+    state.tournaments = [
+      {id:uid(),title:'Valorant Clash',game:'Valorant',type:'fps',city:'Delhi',date: new Date(now + 86400*1000*2).toISOString(),prize:'₹10,000',slots:16,status:'upcoming'},
+      {id:uid(),title:'FreeFire Frenzy',game:'FreeFire',type:'fps',city:'Mumbai',date: new Date(now - 3600*1000).toISOString(),prize:'₹5,000',slots:32,status:'live'},
+      {id:uid(),title:'DOTA Masters',game:'Dota 2',type:'moba',city:'Kolkata',date: new Date(now - 86400*1000*5).toISOString(),prize:'₹15,000',slots:8,status:'completed'}
+    ];
+  }
+  if(state.leaderboard.length===0) state.leaderboard = [ ['Team Alpha',120], ['Red Dragons',98], ['ByteSquad',78] ];
+  if(state.registrations.length===0 && state.tournaments[1]){
+    const liveTid = state.tournaments[1].id;
+    state.registrations = [ {id:uid(),tid:liveTid,name:'PlayerOne'},{id:uid(),tid:liveTid,name:'PlayerTwo'},{id:uid(),tid:liveTid,name:'Shadow'}, {id:uid(),tid:liveTid,name:'Blaze'} ];
+    state.liveLineup = state.registrations.map(r=>r.name);
+  }
+  // seed users: one admin and one demo player
+  if(!state.users.find(u=>u.role==='admin')){
+    state.users.push({id:uid(),username:'admin',password:'admin123',role:'admin'});
+  }
+  if(!state.users.find(u=>u.username==='demo')){
+    state.users.push({id:uid(),username:'demo',password:'demo123',role:'player'});
+  }
+  if(state.ismPicks.length===0){
+    state.ismPicks = [
+      {id:uid(),title:'ISM Pick — Top PUBG Team',desc:'Team Phoenix',img:'https://via.placeholder.com/120x72?text=Team+Phoenix',link:'https://esports.pubgmobile.com/'},
+      {id:uid(),title:'ISM Pick — Rising Star',desc:'Shadow',img:'https://via.placeholder.com/120x72?text=Shadow',link:'https://esports.pubgmobile.com/'},
+      {id:uid(),title:'ISM Pick — DarkHorse',desc:'Blaze',img:'https://via.placeholder.com/120x72?text=Blaze',link:'https://esports.pubgmobile.com/'}
+    ];
+  }
+  save();
+}
+function save(){ try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){console.warn('save failed',e);} }
+function uid(){return Math.random().toString(36).slice(2,9)}
+function safeGet(id){ return document.getElementById(id); }
+
+// auth helpers (demo only — insecure storage of passwords)
+function registerUser(username,password,role='player'){
+  if(!username || !password) return {ok:false,msg:'username/password required'};
+  if(state.users.find(u=>u.username===username)) return {ok:false,msg:'username exists'};
+  const u={id:uid(),username,password,role}; state.users.push(u); save(); return {ok:true,user:u};
+}
+function loginUser(username,password){ const u=state.users.find(x=>x&&x.username===username&&x.password===password); if(!u) return {ok:false,msg:'invalid credentials'}; state.session={userId:u.id,username:u.username,role:u.role}; save(); return {ok:true,user:u}; }
+function logoutUser(){ state.session=null; save(); }
+function currentUser(){ if(!state.session) return null; return state.users.find(u=>u && u.id===state.session.userId) || null; }
+
+// render top controls based on auth
+function renderTopControls(){ const root=safeGet('top-controls'); if(!root) return; root.innerHTML=''; const user=currentUser(); if(user){ const span=document.createElement('div'); span.className='user-badge'; span.innerHTML=`Logged in: <strong>${user.username}</strong> (${user.role})`; root.appendChild(span); const btnLogout=document.createElement('button'); btnLogout.textContent='Logout'; btnLogout.addEventListener('click',()=>{ logoutUser(); renderAll(); }); root.appendChild(btnLogout); if(user.role==='admin'){ const adminBtn=document.createElement('button'); adminBtn.className='ghost'; adminBtn.textContent='Admin Panel'; adminBtn.addEventListener('click',openAdminPanel); root.appendChild(adminBtn); } } else { const btnLogin=document.createElement('button'); btnLogin.textContent='Login'; btnLogin.addEventListener('click',openLoginForm); root.appendChild(btnLogin); const btnReg=document.createElement('button'); btnReg.className='ghost'; btnReg.textContent='Register'; btnReg.addEventListener('click',openRegisterForm); root.appendChild(btnReg); } }
+
+// render helpers
+const tList = safeGet('t-list');
+const stats = { total:safeGet('stat-total'), upcoming:safeGet('stat-upcoming'), live:safeGet('stat-live') };
+
+function render(){ ensureStateShape(); renderTopControls();
+  // stats
+  const total = state.tournaments.length;
+  const upcoming = state.tournaments.filter(t=>t && t.status==='upcoming').length;
+  const live = state.tournaments.filter(t=>t && t.status==='live').length;
+  if(stats.total) stats.total.textContent = total; if(stats.upcoming) stats.upcoming.textContent = upcoming; if(stats.live) stats.live.textContent = live;
+
+  // tournaments
+  if(tList){ tList.innerHTML=''; const filter = document.querySelector('.chip.active')?.dataset.filter || 'all'; const q = (safeGet('search')?.value||'').toLowerCase();
+    state.tournaments.filter(t=>{ if(!t) return false; if(filter==='all') return true; if(filter==='fps') return t.type==='fps'; if(filter==='moba') return t.type==='moba'; return t.status===filter; }).filter(t=>{ if(!q) return true; return (t.title||'').toLowerCase().includes(q) || (t.game||'').toLowerCase().includes(q) || ((t.city||'').toLowerCase().includes(q)); }).forEach(t=>{
+      const el=document.createElement('div'); el.className='t-item'; const badgeText=(t.game||'').split(' ')[0].slice(0,2).toUpperCase()||'G'; el.innerHTML = `
+        <div class='t-left'>
+          <div class='game-badge'>${badgeText}</div>
+          <div>
+            <div style="font-weight:700">${t.title || 'Untitled'}</div>
+            <div class='small meta'>${t.game || 'Unknown'} • ${t.city || 'TBD'} • ${t.prize || 'TBD'} • <span class='small'>${t.date ? new Date(t.date).toLocaleString() : 'TBD'}</span></div>
+          </div>
+        </div>
+        <div style='text-align:right'>
+          <div class='countdown' data-d='${t.date || ''}' data-id='${t.id || ''}'></div>
+          <div style='margin-top:8px'><button class='ghost' data-action='view' data-id='${t.id || ''}'>View</button> <button data-action='reg' data-id='${t.id || ''}'>Register</button></div>
+        </div>
+      `; tList.appendChild(el);
+    }); }
+
+  // leaderboard
+  const lb = document.querySelector('#leaderboard tbody'); if(lb){ lb.innerHTML=''; (Array.isArray(state.leaderboard)?state.leaderboard:[]).forEach((row,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${i+1}</td><td>${(row&&row[0])||''}</td><td>${(row&&row[1])||''}</td>`; lb.appendChild(tr); }); }
+
+  attachCountdowns(); renderLineup(); renderPicks();
+}
+
+function renderAll(){ render(); }
+
+function attachCountdowns(){ document.querySelectorAll('.countdown').forEach(el=>{ const dstr=el.dataset.d; if(!dstr){ el.textContent='TBD'; return; } const dtime=new Date(dstr).getTime(); if(isNaN(dtime)){ el.textContent='TBD'; return; } const diff=dtime-Date.now(); if(diff<=0){ const id=el.dataset.id; const t=state.tournaments.find(x=>x&&x.id===id); if(t&&t.status==='upcoming'){ t.status='live'; save(); } el.textContent = (t&&t.status)?t.status:''; return; } const days=Math.floor(diff/(1000*60*60*24)); const hrs=Math.floor(diff/(1000*60*60))%24; const mins=Math.floor(diff/(1000*60))%60; el.textContent = `${days}d ${hrs}h ${mins}m`; }); }
+
+// Live lineup
+function renderLineup(){ const liveEl=safeGet('live-marquee'); const elimEl=safeGet('elim-marquee'); if(!liveEl||!elimEl) return; ensureStateShape(); const liveArr=Array.isArray(state.liveLineup)?state.liveLineup:[]; const elimArr=Array.isArray(state.eliminated)?state.eliminated:[]; const liveTrack=document.createElement('div'); liveTrack.className='track'; if(liveArr.length===0) liveTrack.innerHTML=`<span class='small muted-plain'>No live players</span>`; else liveArr.forEach(name=>{ const s=document.createElement('span'); s.textContent=name||'Player'; liveTrack.appendChild(s); }); const elimTrack=document.createElement('div'); elimTrack.className='track'; if(elimArr.length===0) elimTrack.innerHTML=`<span class='small muted-plain'>No eliminated players</span>`; else elimArr.forEach(name=>{ const s=document.createElement('span'); s.textContent=name||'Player'; s.className='blink'; elimTrack.appendChild(s); }); liveEl.innerHTML=''; elimEl.innerHTML=''; liveEl.appendChild(liveTrack); elimEl.appendChild(elimTrack); }
+
+// ISM picks
+function renderPicks(){ const grid=safeGet('pick-grid'); if(!grid) return; grid.innerHTML=''; (Array.isArray(state.ismPicks)?state.ismPicks:[]).forEach(p=>{ const d=document.createElement('div'); d.className='pick'; d.innerHTML = `<img src="${p.img}" alt="${p.title}" loading="lazy" /><div style="margin-top:8px;font-weight:700">${p.title}</div><div class='small'>${p.desc}</div><div style='margin-top:8px'><a href='${p.link}' target='_blank' rel='noopener'>Open</a></div>`; grid.appendChild(d); }); }
+
+// auth UI
+function openRegisterForm(){ const f=document.createElement('form'); f.innerHTML=`<h2>Register</h2><input id='r-username' placeholder='Username' required /><input id='r-password' placeholder='Password' type='password' required /><div style='margin-top:8px;text-align:right'><button type='submit'>Register</button></div>`; f.addEventListener('submit',e=>{ e.preventDefault(); const u=f.querySelector('#r-username')?.value.trim(); const p=f.querySelector('#r-password')?.value.trim(); const res=registerUser(u,p); if(!res.ok) return alert(res.msg); alert('Registered — you can now login'); closeModal(); }); openModal(f); }
+function openLoginForm(){ const f=document.createElement('form'); f.innerHTML=`<h2>Login</h2><input id='l-username' placeholder='Username' required /><input id='l-password' placeholder='Password' type='password' required /><div style='margin-top:8px;text-align:right'><button type='submit'>Login</button></div>`; f.addEventListener('submit',e=>{ e.preventDefault(); const u=f.querySelector('#l-username')?.value.trim(); const p=f.querySelector('#l-password')?.value.trim(); const res=loginUser(u,p); if(!res.ok) return alert(res.msg); alert('Login successful'); closeModal(); renderAll(); }); openModal(f); }
+
+// register via tournament register button (adds registration and may add to live lineup)
+function renderRegisterForm(id){ const div=document.createElement('div'); if(!id){ div.innerHTML='<div class="small">Tournament not found (no id)</div>'; return div; } const t=state.tournaments.find(x=>x&&x.id===id); if(!t){ div.innerHTML='<div class="small">Tournament not found</div>'; return div; } const form=document.createElement('form'); form.innerHTML=`<h2>Register — ${t.title}</h2><input id='rname' placeholder='Player / Team name' required /><input id='rcontact' placeholder='Contact (phone or email)' required /><div style='margin-top:8px;text-align:right'><button type='submit'>Submit Registration</button></div>`; form.addEventListener('submit',e=>{ e.preventDefault(); const name=form.querySelector('#rname')?.value.trim()||''; const contact=form.querySelector('#rcontact')?.value.trim()||''; if(!name||!contact){ alert('Name and contact are required'); return; } state.registrations.push({id:uid(),tid:id,name,contact,created:new Date().toISOString()}); const tObj=state.tournaments.find(x=>x&&x.id===id); if(tObj&&tObj.status==='live') state.liveLineup.push(name); save(); closeModal(); alert('Registration successful!'); renderAll(); }); return form; }
+
+// admin panel (only for admin role)
+function openAdminPanel(){ const user=currentUser(); if(!user || user.role!=='admin') return alert('Admin only'); const div=document.createElement('div'); div.innerHTML=`<h2>Admin Panel</h2><div class='small'>Manage tournaments, users and live lineup (demo)</div><div style='margin-top:8px'><button id='adm-refresh'>Refresh UI</button> <button id='adm-clear' class='ghost'>Clear Data (demo)</button></div><h3 style='margin-top:8px'>Tournaments</h3><div id='adm-tlist'></div><h3 style='margin-top:8px'>Users</h3><div id='adm-ulist'></div><h3 style='margin-top:8px'>Live Lineup Controls</h3><div style='display:flex;gap:8px'><button id='adm-eliminate' class='ghost'>Eliminate First</button><button id='adm-restore'>Restore All</button></div>`; openModal(div); setTimeout(()=>{ safeGet('adm-refresh')?.addEventListener('click',()=>{ renderAll(); alert('UI refreshed'); }); safeGet('adm-clear')?.addEventListener('click',()=>{ if(!confirm('Clear all demo data?')) return; localStorage.removeItem(STORAGE_KEY); location.reload(); }); // populate tournaments
+    const tcont=safeGet('adm-tlist'); if(tcont){ tcont.innerHTML=''; state.tournaments.forEach(t=>{ const el=document.createElement('div'); el.style.padding='8px 0'; el.innerHTML=`<strong>${t.title}</strong> — ${t.game} • ${t.city} • ${t.status} <button data-id='${t.id}' class='adm-del ghost'>Delete</button> <button data-id='${t.id}' class='adm-toggle'>Toggle Live</button>`; tcont.appendChild(el); }); tcont.querySelectorAll('.adm-del').forEach(b=>b.addEventListener('click',e=>{ const id=b.dataset.id; state.tournaments = state.tournaments.filter(x=>x&&x.id!==id); save(); renderAll(); openAdminPanel(); })); tcont.querySelectorAll('.adm-toggle').forEach(b=>b.addEventListener('click',e=>{ const id=b.dataset.id; const t=state.tournaments.find(x=>x&&x.id===id); if(t) t.status = (t.status==='live'?'upcoming':'live'); save(); renderAll(); openAdminPanel(); })); }
+    const ucont=safeGet('adm-ulist'); if(ucont){ ucont.innerHTML=''; state.users.forEach(u=>{ const el=document.createElement('div'); el.style.padding='6px 0'; el.innerHTML=`${u.username} — ${u.role} ${u.id===state.session?.userId?'<strong>(you)</strong>':''} <button data-id='${u.id}' class='adm-usr-del ghost'>Delete</button>`; ucont.appendChild(el); }); ucont.querySelectorAll('.adm-usr-del').forEach(b=>b.addEventListener('click',e=>{ const id=b.dataset.id; if(!confirm('Delete user?')) return; state.users = state.users.filter(x=>x&&x.id!==id); save(); renderAll(); openAdminPanel(); })); }
+    safeGet('adm-eliminate')?.addEventListener('click',()=>{ if(!state.liveLineup.length) return alert('No live players'); const p=state.liveLineup.shift(); state.eliminated.push(p); save(); renderAll(); openAdminPanel(); }); safeGet('adm-restore')?.addEventListener('click',()=>{ state.liveLineup = state.liveLineup.concat(state.eliminated); state.eliminated=[]; save(); renderAll(); openAdminPanel(); }); },50); }
+
+// modal helpers
+const modal=safeGet('modal'); function openModal(html){ const mb=safeGet('modal-body'); if(!modal||!mb) return; mb.innerHTML=''; if(typeof html==='string') mb.innerHTML=html; else if(html instanceof Node) mb.appendChild(html); modal.classList.add('open'); } function closeModal(){ if(modal) modal.classList.remove('open'); } safeGet('modal-close')?.addEventListener('click',closeModal); if(modal) modal.addEventListener('click',e=>{ if(e.target===modal) closeModal(); });
+
+// quick-create and buttons
+safeGet('quick-create')?.addEventListener('submit',e=>{ e.preventDefault(); const title=(safeGet('qc-title')?.value||'').trim(); const game=(safeGet('qc-game')?.value||'').trim(); const date=(safeGet('qc-date')?.value)?new Date(safeGet('qc-date')?.value).toISOString():new Date(Date.now()+86400*1000).toISOString(); const city=(safeGet('qc-city')?.value||'').trim()||'Online'; const t={id:uid(),title,game,city,date,prize:'TBD',slots:16,type:game.toLowerCase().includes('dota')?'moba':'fps',status:'upcoming'}; state.tournaments.push(t); save(); renderAll(); if(safeGet('qc-title')) safeGet('qc-title').value=''; if(safeGet('qc-game')) safeGet('qc-game').value=''; if(safeGet('qc-city')) safeGet('qc-city').value=''; });
+
+// view/register buttons
+document.addEventListener('click',e=>{ const el=e.target; const action=el.dataset?el.dataset.action:undefined; const id=el.dataset?el.dataset.id:undefined; if(action==='view') openModal(renderTournamentView(id)); if(action==='reg') openModal(renderRegisterForm(id)); });
+
+function renderTournamentView(id){ const div=document.createElement('div'); if(!id){ div.innerHTML='<div class="small">Tournament not found (no id)</div>'; return div; } const t=state.tournaments.find(x=>x&&x.id===id); if(!t){ div.innerHTML='<div class="small">Tournament not found</div>'; return div; } div.innerHTML=`<h2>${t.title}</h2><div class='small'>${t.game} • ${t.city} • ${t.date?new Date(t.date).toLocaleString():'TBD'}</div><p style='margin-top:8px'>Prize: <strong>${t.prize}</strong> • Slots: ${t.slots} • Status: <span class='pill'>${t.status}</span></p><h3 class='section-title'>Registered</h3>`; const list=document.createElement('div'); const regs=state.registrations.filter(r=>r&&r.tid===id); if(!regs.length) list.innerHTML='<div class=small>No registrations yet.</div>'; else regs.forEach(r=>{ const p=document.createElement('div'); p.textContent=r.name+(r.team?' — '+r.team:''); list.appendChild(p); }); div.appendChild(list); return div; }
+
+// ISM picks refresh (demo)
+safeGet('btn-refresh-picks')?.addEventListener('click',()=>{ const sample=[ {id:uid(),title:"PUBG — Today's Match",desc:'PMGC highlights',img:'https://via.placeholder.com/120x72?text=PMGC',link:'https://esports.pubgmobile.com/'}, {id:uid(),title:'ISM Special — Spotlight',desc:'Shadow (MVP)',img:'https://via.placeholder.com/120x72?text=Spotlight',link:'https://esports.pubgmobile.com/'}, {id:uid(),title:'Official Schedule',desc:'PUBG events',img:'https://via.placeholder.com/120x72?text=Schedule',link:'https://esports.pubgmobile.com/'} ]; state.ismPicks=sample; save(); renderPicks(); alert('Picks refreshed (demo)'); });
+
+// Live lineup controls buttons
+safeGet('btn-next-elim')?.addEventListener('click',()=>{ ensureStateShape(); if(!Array.isArray(state.liveLineup)||state.liveLineup.length===0){ alert('No live players to eliminate'); return; } const p=state.liveLineup.shift(); state.eliminated.push(p); save(); renderAll(); }); safeGet('btn-reset-lineup')?.addEventListener('click',()=>{ ensureStateShape(); state.liveLineup=(Array.isArray(state.liveLineup)?state.liveLineup:[]).concat(Array.isArray(state.eliminated)?state.eliminated:[]); state.eliminated=[]; save(); renderAll(); });
+
+// init
+load(); renderAll();
+</script>
+</body>
+</html>
